@@ -82,7 +82,7 @@ export const generateRecipeOptions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => optionsInput.parse(input))
   .handler(async ({ data, context }) => {
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env.GEMINI_API_KEY;
     if (!key) throw new Error("AI service is not configured");
     const { profileLine, recentNames } = await loadProfileContext(context.supabase, context.userId);
     const avoid = Array.from(new Set([...recentNames, ...data.exclude])).slice(0, 60);
@@ -181,7 +181,7 @@ ${slots}`;
     }
     if (!text) {
       const result = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
+        model: gateway("gemini-3.8-flash"),
         prompt: finalPrompt,
         temperature: 1,
       });
@@ -213,7 +213,7 @@ export const generateDishImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ dishName: z.string().min(1), cuisine: z.string().default("") }).parse(input))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env.GEMINI_API_KEY;
     if (!key) return { image_url: null };
     try {
       const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/chat")({
         const token = request.headers.get("authorization")?.replace("Bearer ", "");
         const url = process.env.SUPABASE_URL;
         const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-        const aiKey = process.env.LOVABLE_API_KEY;
+        const aiKey = process.env.GEMINI_API_KEY;
         if (!token || !url || !publicKey) return new Response("Unauthorized", { status: 401 });
         if (!aiKey) return new Response("AI service is not configured", { status: 500 });
 
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/chat")({
         const { createNutriAiProvider } = await import("@/lib/ai-gateway.server");
         const gateway = createNutriAiProvider(aiKey);
         const result = streamText({
-          model: gateway("google/gemini-3-flash-preview"),
+          model: gateway("gemini-3.8-flash"),
           system: `You are NutriAI, a careful nutrition assistant for Nepal and India. Give practical, affordable, locally available suggestions in simple language. Never diagnose or replace medical care. User profile: ${JSON.stringify(profile ?? {})}`,
           messages: await convertToModelMessages(body.messages),
         });
