@@ -102,12 +102,7 @@ function AuthPage() {
     try {
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback`, extraParams: { prompt: "select_account" } });
       if (result.error) throw result.error;
-      if (!result.redirected) {
-        const { data, error } = await supabase.auth.getUser();
-        if (error || !data.user) throw error ?? new Error("Google sign-in did not complete");
-        await ensureUserProfile(data.user);
-        navigate({ to: "/dashboard", replace: true });
-      }
+      // Supabase redirects the browser to Google; the callback route completes sign-in.
     } catch (error) {
       const message = error instanceof Error ? error.message : "Google sign-in failed. Please try again.";
       setFormError(message);
