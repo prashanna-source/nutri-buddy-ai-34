@@ -183,6 +183,7 @@ ${slots}`;
       const { runWithModelFallback } = await import("@/lib/ai-models.server");
       const result = await runWithModelFallback(gateway, (model) => generateText({
         model,
+        maxRetries: 0,
         prompt: finalPrompt,
         temperature: 1,
       }));

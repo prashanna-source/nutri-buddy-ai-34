@@ -26,3 +26,28 @@ export async function runWithModelFallback<T>(
   }
   throw new Error(BUSY_MESSAGE);
 }
+
+// Wraps the model chain so streamText/generateText fall back automatically.
+// The AI SDK calls doGenerate/doStream once per request; if the first model is busy
+// (the error is thrown before any text streams), the next model in the chain is tried.
+export function createFallbackModel(gateway: (modelId: string) => any): any {
+  const first = gateway(MODEL_CHAIN[0]);
+  const tryEach = async (call: (model: any) => Promise<any>) => {
+    let lastError: unknown;
+    for (const modelId of MODEL_CHAIN) {
+      try {
+        return await call(gateway(modelId));
+      } catch (err) {
+        lastError = err;
+        if (!isOverloadedError(err)) throw err;
+        console.warn(`Model ${modelId} busy, trying next`);
+      }
+    }
+    throw lastError ?? new Error(BUSY_MESSAGE);
+  };
+  return {
+    ...first,
+    doGenerate: (options: any) => tryEach((m) => m.doGenerate(options)),
+    doStream: (options: any) => tryEach((m) => m.doStream(options)),
+  };
+}

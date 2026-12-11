@@ -89,6 +89,7 @@ export const generateRecipe = createServerFn({ method: "POST" })
       const { runWithModelFallback } = await import("@/lib/ai-models.server");
       const result = await runWithModelFallback(gateway, (model) => generateText({
         model,
+        maxRetries: 0,
         prompt: `You are a South Asian home-cooking expert (authentic Indian and Nepali household cuisine). Create ONE traditional ${data.cuisine} ${data.mealType} recipe at ${data.difficulty} difficulty with a "${data.preference}" angle.
 
 DO NOT ask what ingredients the user has. ASSUME a typical Indian/Nepali household pantry: atta, rice, dal varieties (moong, masoor, toor, chana, rajma), basic spices (jeera, haldi, dhania, garam masala, hing, mustard seeds, red chilli, ajwain, timur for Nepali), onion, tomato, ginger, garlic, green chilli, curry leaves, coriander, mustard/sunflower oil, ghee, yogurt, milk, paneer, seasonal vegetables (aloo, gobi, palak, lauki, bhindi, baingan, methi, mooli, gajar, matar), eggs, besan, sooji, jaggery, lemon, plus Nepali staples like gundruk, jimbu, chiura when relevant.

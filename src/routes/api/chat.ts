@@ -26,9 +26,11 @@ export const Route = createFileRoute("/api/chat")({
         if (body.messages.length > 60) body.messages = body.messages.slice(-60);
         const { data: profile } = await client.from("profiles").select("health_goals,dietary_type,allergies,health_conditions,deficiencies,country,city").eq("id", userId).maybeSingle();
         const { createNutriAiProvider } = await import("@/lib/ai-gateway.server");
+        const { createFallbackModel } = await import("@/lib/ai-models.server");
         const gateway = createNutriAiProvider(aiKey);
         const result = streamText({
-          model: gateway("gemini-3.8-flash"),
+          model: createFallbackModel(gateway),
+          maxRetries: 0,
           system: `You are NutriAI, a careful nutrition assistant for Nepal and India. Give practical, affordable, locally available suggestions in simple language. Never diagnose or replace medical care. User profile: ${JSON.stringify(profile ?? {})}`,
           messages: await convertToModelMessages(body.messages),
         });
