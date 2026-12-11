@@ -159,7 +159,7 @@ ${slots}`;
     if (geminiKey) {
       try {
         const res = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
           {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
@@ -180,11 +180,12 @@ ${slots}`;
       }
     }
     if (!text) {
-      const result = await generateText({
-        model: gateway("gemini-3.8-flash"),
+      const { runWithModelFallback } = await import("@/lib/ai-models.server");
+      const result = await runWithModelFallback(gateway, (model) => generateText({
+        model,
         prompt: finalPrompt,
         temperature: 1,
-      });
+      }));
       text = result.text ?? "";
     }
 

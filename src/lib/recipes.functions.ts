@@ -86,8 +86,9 @@ export const generateRecipe = createServerFn({ method: "POST" })
 
     let output: z.infer<typeof recipeSchema>;
     try {
-      const result = await generateText({
-        model: gateway("gemini-3.8-flash"),
+      const { runWithModelFallback } = await import("@/lib/ai-models.server");
+      const result = await runWithModelFallback(gateway, (model) => generateText({
+        model,
         prompt: `You are a South Asian home-cooking expert (authentic Indian and Nepali household cuisine). Create ONE traditional ${data.cuisine} ${data.mealType} recipe at ${data.difficulty} difficulty with a "${data.preference}" angle.
 
 DO NOT ask what ingredients the user has. ASSUME a typical Indian/Nepali household pantry: atta, rice, dal varieties (moong, masoor, toor, chana, rajma), basic spices (jeera, haldi, dhania, garam masala, hing, mustard seeds, red chilli, ajwain, timur for Nepali), onion, tomato, ginger, garlic, green chilli, curry leaves, coriander, mustard/sunflower oil, ghee, yogurt, milk, paneer, seasonal vegetables (aloo, gobi, palak, lauki, bhindi, baingan, methi, mooli, gajar, matar), eggs, besan, sooji, jaggery, lemon, plus Nepali staples like gundruk, jimbu, chiura when relevant.
@@ -117,7 +118,7 @@ Respond with ONLY a single valid JSON object (no markdown fences, no commentary)
   "liquidAlternative": { "name": string, "type": string, "calories": number, "proteinG": number, "carbsG": number, "fatG": number, "instructions": string[] }
 }`,
 
-      });
+      }));
       const raw = result.text ?? "";
       const cleaned = raw.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
       const start = cleaned.search(/[{[]/);
@@ -134,6 +135,8 @@ Respond with ONLY a single valid JSON object (no markdown fences, no commentary)
       output = recipeSchema.parse(parsed);
     } catch (err) {
       console.error("Recipe generation failed", err);
+      const { isOverloadedError, BUSY_MESSAGE } = await import("@/lib/ai-models.server");
+      if (isOverloadedError(err)) throw new Error(BUSY_MESSAGE);
       throw new Error(err instanceof Error ? err.message : "Recipe generation failed");
     }
 
