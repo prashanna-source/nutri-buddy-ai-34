@@ -36,27 +36,8 @@ const recipeSchema = z.object({
 });
 
 async function generateImageDataUrl(apiKey: string, dishName: string): Promise<string | null> {
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "openai/gpt-image-2",
-        prompt: `Realistic premium food photography of ${dishName}, authentic South Asian household plating, warm natural light, top-down angle, appetizing, no text, no people`,
-        size: "1024x1024",
-        quality: "low",
-        n: 1,
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const item = data?.data?.[0];
-    if (item?.b64_json) return `data:image/png;base64,${item.b64_json}`;
-    if (item?.url) return item.url as string;
-    return null;
-  } catch {
-    return null;
-  }
+  const { generateDishImageDataUrl } = await import("@/lib/ai-models.server");
+  return generateDishImageDataUrl(apiKey, `Realistic premium food photography of ${dishName}, authentic South Asian household plating, warm natural light, top-down angle, appetizing, no text, no people`);
 }
 
 export const generateRecipe = createServerFn({ method: "POST" })

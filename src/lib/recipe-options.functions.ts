@@ -217,27 +217,9 @@ export const generateDishImage = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return { image_url: null };
-    try {
-      const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai/gpt-image-2",
-          prompt: `Realistic food photography of ${data.dishName}, authentic ${data.cuisine || "South Asian"} home plating, warm natural light, appetizing, no text, no people`,
-          size: "1024x1024",
-          quality: "low",
-          n: 1,
-        }),
-      });
-      if (!res.ok) return { image_url: null };
-      const json: any = await res.json();
-      const item = json?.data?.[0];
-      if (item?.b64_json) return { image_url: `data:image/png;base64,${item.b64_json}` as string };
-      if (item?.url) return { image_url: item.url as string };
-      return { image_url: null };
-    } catch {
-      return { image_url: null };
-    }
+    const { generateDishImageDataUrl } = await import("@/lib/ai-models.server");
+    const image_url = await generateDishImageDataUrl(key, `Realistic food photography of ${data.dishName}, authentic ${data.cuisine || "South Asian"} home plating, warm natural light, appetizing, no text, no people`);
+    return { image_url };
   });
 
 const saveInput = recipeSchema.extend({

@@ -51,3 +51,32 @@ export function createFallbackModel(gateway: (modelId: string) => any): any {
     doStream: (options: any) => tryEach((m) => m.doStream(options)),
   };
 }
+
+// Image models (Gemini image generation). Tried in order; failure just means no picture.
+export const IMAGE_MODEL_CHAIN = ["gemini-nano-banana-2.1", "gemini-3.1-flash-image"] as const;
+
+export async function generateDishImageDataUrl(apiKey: string, prompt: string): Promise<string | null> {
+  for (const model of IMAGE_MODEL_CHAIN) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE"] },
+        }),
+      });
+      if (!res.ok) {
+        console.warn(`Image model ${model} returned ${res.status}`);
+        continue;
+      }
+      const json: any = await res.json();
+      const parts: any[] = json?.candidates?.[0]?.content?.parts ?? [];
+      const img = parts.find((p) => p?.inlineData?.data);
+      if (img) return `data:${img.inlineData.mimeType ?? "image/png"};base64,${img.inlineData.data}`;
+    } catch (err) {
+      console.warn(`Image model ${model} failed`, err);
+    }
+  }
+  return null;
+}
